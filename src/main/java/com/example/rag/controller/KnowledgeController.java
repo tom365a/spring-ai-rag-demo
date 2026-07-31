@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -33,18 +34,18 @@ public class KnowledgeController {
         log.info("收到文档上传: {}", file.getOriginalFilename());
         try {
             int chunkCount = knowledgeService.ingestDocument(file);
-            return ResponseEntity.ok(Map.of(
-                "success", true,
-                "message", "文档解析完成",
-                "filename", file.getOriginalFilename(),
-                "chunks", chunkCount
-            ));
+            Map<String, Object> body = new HashMap<>();
+            body.put("success", true);
+            body.put("message", "文档解析完成");
+            body.put("filename", file.getOriginalFilename() != null ? file.getOriginalFilename() : "");
+            body.put("chunks", chunkCount);
+            return ResponseEntity.ok(body);
         } catch (Exception e) {
             log.error("文档解析失败", e);
-            return ResponseEntity.badRequest().body(Map.of(
-                "success", false,
-                "message", e.getMessage()
-            ));
+            Map<String, Object> body = new HashMap<>();
+            body.put("success", false);
+            body.put("message", e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+            return ResponseEntity.badRequest().body(body);
         }
     }
 

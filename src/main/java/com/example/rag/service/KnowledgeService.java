@@ -13,7 +13,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -43,9 +46,17 @@ public class KnowledgeService {
     public int ingestDocument(MultipartFile file) throws IOException {
         // 1. PDF读取（按页）
         PagePdfDocumentReader reader = new PagePdfDocumentReader(
-            new InputStreamResource(file.getInputStream())
+            new InputStreamResource(file.getInputStream()) {
+                @Override
+                public String getFilename() {
+                    return file.getOriginalFilename();
+                }
+            }
         );
-        List<Document> documents = reader.get();
+        List<Document> documents = reader.get().stream()
+            // Spring AI M3 TextSplitter 用 Collectors.toMap 复制 metadata，遇 null 值会 NPE
+            .map(doc -> sanitizeDocument(doc, file.getOriginalFilename()))
+            .toList();
         log.info("PDF解析完成，共 {} 页", documents.size());
 
         // 2. 文本分割（Token级，每块约800 Token，重叠100 Token）
@@ -58,6 +69,22 @@ public class KnowledgeService {
         log.info("向量入库完成");
 
         return chunks.size();
+    }
+
+    private Document sanitizeDocument(Document source, String filename) {
+        Map<String, Object> metadata = new HashMap<>();
+        if (source.getMetadata() != null) {
+            source.getMetadata().forEach((key, value) -> {
+                if (key != null && value != null) {
+                    metadata.put(key, value);
+                }
+            });
+        }
+        if (filename != null) {
+            metadata.putIfAbsent("filename", filename);
+        }
+        String content = Objects.requireNonNullElse(source.getContent(), "");
+        return new Document(content, metadata);
     }
 
     /**
