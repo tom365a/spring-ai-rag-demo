@@ -87,21 +87,26 @@ public class KnowledgeService {
         return new Document(content, metadata);
     }
 
+    private static final int RETRIEVE_TOP_K = 2;
+    private static final int MAX_CHUNK_CHARS = 600;
+
     /**
      * RAG 问答流程：语义检索 -> 上下文组装 -> LLM生成
      * @param question 用户问题
      * @return 模型回答
      */
     public String chat(String question) {
-        // 1. 语义检索 Top3
-        List<Document> similarDocs = vectorStore.similaritySearch(
-            SearchRequest.query(question).withTopK(3)
-        );
-        log.info("检索到相关文档 {} 条", similarDocs.size());
+        long start = System.currentTimeMillis();
 
-        // 2. 组装上下文
+        // 1. 语义检索（控制条数，避免本地 LLM 上下文过大）
+        List<Document> similarDocs = vectorStore.similaritySearch(
+            SearchRequest.query(question).withTopK(RETRIEVE_TOP_K)
+        );
+        log.info("检索到相关文档 {} 条，耗时 {}ms", similarDocs.size(), System.currentTimeMillis() - start);
+
+        // 2. 组装上下文（截断过长片段）
         String context = similarDocs.stream()
-            .map(doc -> "[片段]\n" + doc.getContent())
+            .map(doc -> "[片段]\n" + truncate(doc.getContent(), MAX_CHUNK_CHARS))
             .collect(Collectors.joining("\n\n"));
 
         if (context.isBlank()) {
@@ -110,24 +115,32 @@ public class KnowledgeService {
 
         // 3. 构造系统提示词（中文优化版）
         String systemPrompt = """
-            你是一位专业的企业知识库助手，请严格基于以下参考资料回答问题。
-            要求：
-            1. 只使用参考资料中的信息，不要编造
-            2. 如果资料不足以回答，明确说明"根据现有资料无法回答"
-            3. 回答简洁、专业，使用中文
-            4. 如涉及操作步骤，请分点列出
+            你是企业知识库助手，请严格基于参考资料用中文简洁回答。
+            不要编造；资料不足时回复「根据现有资料无法回答」。
 
             参考资料：
-            ---------------------
             %s
-            ---------------------
             """.formatted(context);
 
         // 4. 调用本地大模型（Ollama）
-        return chatClient.prompt()
+        log.info("开始调用本地大模型，上下文长度 {}", context.length());
+        String answer = chatClient.prompt()
             .system(systemPrompt)
             .user(question)
             .call()
             .content();
+        log.info("问答完成，总耗时 {}ms", System.currentTimeMillis() - start);
+        return answer;
+    }
+
+    private String truncate(String text, int maxChars) {
+        if (text == null) {
+            return "";
+        }
+        String normalized = text.strip();
+        if (normalized.length() <= maxChars) {
+            return normalized;
+        }
+        return normalized.substring(0, maxChars) + "...";
     }
 }

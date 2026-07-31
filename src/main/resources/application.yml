@@ -14,7 +14,8 @@ spring:
         model: qwen2:7b
         options:
           temperature: 0.3  # 降低随机性，保证回答稳定
-          num-ctx: 4096     # 上下文窗口
+          num-ctx: 2048     # 控制上下文，避免本地推理过慢
+          num-predict: 256  # 限制生成长度，加快返回
       embedding:
         # 向量模型：轻量且效果好的本地Embedding模型
         model: nomic-embed-text

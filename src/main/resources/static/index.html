@@ -209,9 +209,18 @@
             const status = document.getElementById('chatStatus');
 
             btn.disabled = true;
-            box.textContent = '正在检索知识库并生成回答...';
+            const startedAt = Date.now();
+            box.textContent = '正在检索知识库，随后由本地大模型生成回答（通常 10–60 秒）...';
             status.className = 'status';
-            status.textContent = '';
+            status.textContent = '已等待 0 秒';
+
+            const timer = setInterval(() => {
+                const sec = Math.floor((Date.now() - startedAt) / 1000);
+                status.textContent = `本地模型生成中，已等待 ${sec} 秒（请勿重复点击）`;
+                if (sec >= 5) {
+                    box.textContent = `正在生成回答...（已等待 ${sec} 秒）\n检索通常很快，耗时主要在本地 qwen2:7b 推理。`;
+                }
+            }, 1000);
 
             try {
                 const res = await fetch('/api/knowledge/chat', {
@@ -220,14 +229,15 @@
                     body: JSON.stringify({ question })
                 });
                 const data = await res.json();
-                box.textContent = data.answer;
+                box.textContent = data.answer || '未返回内容';
                 status.className = 'status success';
-                status.textContent = '✅ 回答生成完成';
+                status.textContent = `✅ 回答生成完成（耗时 ${Math.floor((Date.now() - startedAt) / 1000)} 秒）`;
             } catch (e) {
                 box.textContent = '请求异常';
                 status.className = 'status error';
                 status.textContent = '❌ ' + e.message;
             } finally {
+                clearInterval(timer);
                 btn.disabled = false;
             }
         }
