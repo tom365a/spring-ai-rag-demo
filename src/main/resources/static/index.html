@@ -120,9 +120,9 @@
 </head>
 <body>
     <div class="container">
-        <h1>🏢 企业私有化 RAG 知识库</h1>
+        <h1>🏢 企业 RAG 知识库</h1>
         <p class="subtitle">
-            Spring AI + Ollama 本地大模型 | 无需联网 | 数据不出域
+            Spring AI + DeepSeek 对话 + Ollama 向量化
         </p>
 
         <div class="card">
@@ -152,14 +152,14 @@
             <div>
                 <span class="tech-tag">Spring Boot 3.3</span>
                 <span class="tech-tag">Spring AI 1.0</span>
-                <span class="tech-tag">Ollama 本地部署</span>
+                <span class="tech-tag">DeepSeek API</span>
+                <span class="tech-tag">Ollama Embedding</span>
                 <span class="tech-tag">RAG 检索增强</span>
                 <span class="tech-tag">PDF 自动解析</span>
-                <span class="tech-tag">语义向量检索</span>
             </div>
             <p style="margin-top:12px;font-size:13px;color:#666;line-height:1.6">
-                本 Demo 展示如何在企业内网私有化部署大模型知识库：
-                文档数据完全本地存储，不调用任何外部 API，适合对数据安全要求高的金融、医疗、法律、制造业场景。
+                对话由 DeepSeek 云端 API 生成；文档向量化仍走本地 Ollama（DeepSeek 暂无 Embedding 接口）。
+                上传与检索在本地完成，问答时会将相关片段发送给 DeepSeek。
             </p>
         </div>
     </div>
@@ -210,15 +210,15 @@
 
             btn.disabled = true;
             const startedAt = Date.now();
-            box.textContent = '正在检索知识库，随后由本地大模型生成回答（通常 10–60 秒）...';
+            box.textContent = '正在检索知识库，随后由 DeepSeek 生成回答...';
             status.className = 'status';
             status.textContent = '已等待 0 秒';
 
             const timer = setInterval(() => {
                 const sec = Math.floor((Date.now() - startedAt) / 1000);
-                status.textContent = `本地模型生成中，已等待 ${sec} 秒（请勿重复点击）`;
+                status.textContent = `DeepSeek 生成中，已等待 ${sec} 秒（请勿重复点击）`;
                 if (sec >= 5) {
-                    box.textContent = `正在生成回答...（已等待 ${sec} 秒）\n检索通常很快，耗时主要在本地 qwen2:7b 推理。`;
+                    box.textContent = `正在生成回答...（已等待 ${sec} 秒）`;
                 }
             }, 1000);
 

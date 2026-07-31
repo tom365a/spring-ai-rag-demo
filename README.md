@@ -1,162 +1,87 @@
-# 🏢 企业私有化 RAG 知识库 Demo
+# 🏢 企业 RAG 知识库 Demo（DeepSeek）
 
-> **Spring AI + Ollama 本地大模型** | 零外部依赖 | 数据不出域 | Java 企业级架构
+> **Spring AI + DeepSeek 对话 + Ollama Embedding** | PDF 入库 | 语义检索问答
 
-## 项目定位
+本分支将对话模型切换为 [DeepSeek API](https://api-docs.deepseek.com/zh-cn/)（OpenAI 兼容协议）。  
+DeepSeek 当前不提供 Embedding 接口，因此文档向量化仍使用本地 Ollama。
 
-本项目是一个面向企业私有化部署的 **RAG（检索增强生成）知识库系统** Demo，演示如何基于 Java 技术栈，在完全离线的内网环境中搭建大模型问答能力。
-
-**核心价值**：
-- 📄 **PDF 自动解析**：上传企业文档，自动切片、向量化、入库
-- 🔍 **语义检索**：基于 Embedding 的相似度搜索，精准定位相关片段
-- 🤖 **本地大模型**：通过 Ollama 运行开源模型，无需调用 OpenAI/文心一言等外部 API
-- 🏗️ **纯 Java 架构**：Spring Boot + Spring AI，符合企业现有技术栈
-- 🔒 **数据安全**：所有数据本地存储，适合金融、医疗、法律、制造业等敏感场景
-
-## 技术架构
+## 架构
 
 ```
 ┌─────────────────┐
-│   前端 (HTML)    │  ← 浏览器访问 localhost:8080
+│   前端 (HTML)    │  ← localhost:8080
 ├─────────────────┤
-│  Spring Boot    │  ← REST API 层
-│  - Controller   │
-│  - Service      │
+│  Spring Boot    │  ← REST API
 ├─────────────────┤
-│   Spring AI     │  ← RAG 核心逻辑
-│  - PDF Reader   │  文档解析
-│  - TextSplitter │  文本切片
-│  - VectorStore  │  向量存储 (内存版)
-│  - ChatClient   │  对话客户端
-├─────────────────┤
-│     Ollama      │  ← 本地大模型服务
-│  - qwen2:7b     │  中文对话模型
-│  - nomic-embed  │  文本向量化模型
-└─────────────────┘
+│   Spring AI     │  ← RAG：解析 / 切片 / 检索 / 提示词
+├────────┬────────┤
+│ DeepSeek│ Ollama │
+│ Chat    │ Embed  │
+└────────┴────────┘
 ```
 
 ## 环境准备
 
-### 1. 安装 Ollama（Mac/Linux/Windows 均支持）
+### 1. DeepSeek API Key
+
+在 [DeepSeek 开放平台](https://platform.deepseek.com/) 创建 Key，并确保账户有余额。
+
+任选一种方式配置（**不要把 Key 提交到 Git**）：
 
 ```bash
-# Mac
-brew install ollama
+# 方式 A：环境变量
+export DEEPSEEK_API_KEY=sk-xxxxxxxx
 
-# Linux
-curl -fsSL https://ollama.com/install.sh | sh
-
-# Windows
-# 下载安装包：https://ollama.com/download/windows
+# 方式 B：本地配置文件（已在 .gitignore 中忽略）
+# src/main/resources/application-local.yml
+# spring.ai.openai.api-key: sk-xxxxxxxx
 ```
 
-### 2. 拉取本地模型
+### 2. Ollama（仅用于向量化）
 
 ```bash
-# 拉取中文对话模型（约4.4GB）
-ollama pull qwen2:7b
-
-# 拉取向量化模型（约275MB）
+brew install ollama   # 或按官网安装
 ollama pull nomic-embed-text
-
-# 验证安装
-ollama list
-```
-
-### 3. 启动 Ollama 服务
-
-```bash
 ollama serve
-# 默认监听 http://localhost:11434
 ```
 
 ## 快速启动
 
 ```bash
-# 1. 克隆项目
-git clone https://github.com/YOUR_USERNAME/spring-ai-rag-demo.git
-cd spring-ai-rag-demo
+# 使用 local profile 读取 application-local.yml 中的 Key
+mvn spring-boot:run -Dspring-boot.run.profiles=local
 
-# 2. 编译运行（使用阿里云 Maven 镜像，国内下载飞快）
-mvn clean install
+# 或仅使用环境变量
+export DEEPSEEK_API_KEY=sk-xxxxxxxx
 mvn spring-boot:run
-
-# 3. 浏览器打开
-open http://localhost:8080
 ```
 
-## 使用演示
+浏览器打开：http://localhost:8080
 
-### 第一步：上传企业文档
+## 模型配置
 
-点击页面上传区域，选择 PDF 文件（如产品手册、技术文档、规章制度）。
+| 用途 | 配置项 | 默认值 |
+|------|--------|--------|
+| 对话 | `spring.ai.openai.chat.options.model` | `deepseek-v4-flash` |
+| 向量 | `spring.ai.ollama.embedding.model` | `nomic-embed-text` |
+| DeepSeek 地址 | `spring.ai.openai.base-url` | `https://api.deepseek.com` |
 
-系统会自动完成：
-- PDF 按页读取
-- 长文本智能切片（800 Token/块，重叠100 Token）
-- 调用 `nomic-embed-text` 生成向量
-- 存入 `SimpleVectorStore`（内存向量库）
+可改为 `deepseek-v4-pro` 以使用更强模型。
 
-### 第二步：知识库问答
+## 使用说明
 
-在输入框提问，例如：
-- "公司的售后服务政策是什么？"
-- "数据安全如何保障？"
-- "常见问题处理流程分几步？"
+1. 上传 PDF → 本地切片并向量化入库  
+2. 提问 → 检索相关片段 → 调用 DeepSeek 生成回答  
 
-系统会：
-1. 将问题向量化
-2. 检索最相关的 3 个文本片段
-3. 将片段作为上下文，调用 `qwen2:7b` 生成精准回答
-4. 若资料不足，明确回复"根据现有资料无法回答"
+注意：问答时会将检索到的文档片段发送给 DeepSeek 云端。
 
-## API 接口
+## API
 
 | 接口 | 方法 | 说明 |
 |------|------|------|
-| `/api/knowledge/upload` | POST | 上传 PDF 文档，FormData 格式，字段名 `file` |
-| `/api/knowledge/chat` | POST | 知识库问答，JSON 格式 `{"question":"..."}` |
-
-### cURL 测试
-
-```bash
-# 上传文档
-curl -X POST -F "file=@docs/sample-knowledge.pdf"   http://localhost:8080/api/knowledge/upload
-
-# 问答
-curl -X POST   -H "Content-Type: application/json"   -d '{"question":"公司的售后服务政策是什么？"}'   http://localhost:8080/api/knowledge/chat
-```
-
-## 为什么选择 Spring AI 而非 LangChain？
-
-作为 Java 技术专家，我在评估企业 AI 落地方案时，发现：
-
-| 维度 | Python/LangChain | Java/Spring AI |
-|------|-----------------|----------------|
-| 与现有系统集成 | 需要额外网关/服务 | 直接接入 Spring Cloud |
-| 团队学习成本 | Java 团队需学 Python | 零成本，现有技能复用 |
-| 企业安全合规 | 多语言环境难审计 | 统一 Java 技术栈 |
-| 长期维护 | 人员流动风险高 | 符合企业招聘市场 |
-
-**结论**：对于已有 Java 技术栈的企业，Spring AI 是 AI 私有化落地的最优解。
-
-## 生产环境升级建议
-
-当前 Demo 使用 `SimpleVectorStore`（内存存储），重启后数据丢失。生产环境建议替换为：
-
-| 组件 | 推荐方案 | 说明 |
-|------|---------|------|
-| 向量数据库 | **PGVector** / Milvus / Redis Stack | 持久化存储，支持百万级向量 |
-| 向量模型 | **BGE-M3** / GTE | 中文效果更优，支持长文本 |
-| 大模型 | **Qwen2-72B** / Llama3-70B | 更大参数，推理能力更强 |
-| 文档类型 | 增加 Word/Excel/Markdown 解析 | 覆盖更多企业文档格式 |
-| 权限控制 | Spring Security + RBAC | 文档级/知识库级权限隔离 |
+| `/api/knowledge/upload` | POST | 上传 PDF，`file` 字段 |
+| `/api/knowledge/chat` | POST | `{"question":"..."}` |
 
 ## 许可证
 
 MIT License
-
----
-
-> 本项目由 Java 技术专家基于 Spring AI 与大模型训练经验构建，
-> 演示了传统企业如何零成本、低门槛地实现 AI 私有化落地。

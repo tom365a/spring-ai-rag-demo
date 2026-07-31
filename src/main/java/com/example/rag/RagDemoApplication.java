@@ -4,8 +4,8 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /**
- * 企业私有化 RAG 知识库 Demo
- * 技术栈：Spring AI + Ollama（本地大模型）
+ * 企业 RAG 知识库 Demo
+ * 技术栈：Spring AI + DeepSeek（对话）+ Ollama（向量化）
  * 功能：PDF文档入库 + 语义检索问答
  */
 @SpringBootApplication

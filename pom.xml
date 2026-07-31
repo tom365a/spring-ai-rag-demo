@@ -15,7 +15,7 @@
     <artifactId>spring-ai-rag-demo</artifactId>
     <version>1.0.0</version>
     <name>spring-ai-rag-demo</name>
-    <description>企业私有化大模型 RAG 知识库 Demo - Spring AI + Ollama</description>
+    <description>企业 RAG 知识库 Demo - Spring AI + DeepSeek Chat + Ollama Embedding</description>
 
     <properties>
         <java.version>21</java.version>
@@ -27,6 +27,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
+        <!-- DeepSeek 兼容 OpenAI API，用于对话生成 -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-openai-spring-boot-starter</artifactId>
+        </dependency>
+        <!-- DeepSeek 不提供 Embedding，向量化仍用本地 Ollama -->
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-ollama-spring-boot-starter</artifactId>

@@ -63,9 +63,13 @@ public class KnowledgeController {
             ));
         } catch (Exception e) {
             log.error("问答异常", e);
+            String detail = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            String answer = detail.contains("Insufficient Balance")
+                ? "DeepSeek 账户余额不足，请先在平台充值后再试。"
+                : "系统异常: " + detail;
             return ResponseEntity.internalServerError().body(Map.of(
                 "question", request.question(),
-                "answer", "系统异常: " + e.getMessage()
+                "answer", answer
             ));
         }
     }

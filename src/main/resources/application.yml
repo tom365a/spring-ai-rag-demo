@@ -6,24 +6,30 @@ spring:
       max-file-size: 50MB
       max-request-size: 50MB
   ai:
-    ollama:
-      # Ollama 本地服务地址（默认端口11434）
-      base-url: http://localhost:11434
+    # DeepSeek：OpenAI 兼容协议（https://api-docs.deepseek.com/zh-cn/）
+    openai:
+      api-key: ${DEEPSEEK_API_KEY:}
+      base-url: https://api.deepseek.com
       chat:
-        # 对话模型：建议 qwen2:7b（中文好）或 llama3:8b（通用强）
-        model: qwen2:7b
         options:
-          temperature: 0.3  # 降低随机性，保证回答稳定
-          num-ctx: 2048     # 控制上下文，避免本地推理过慢
-          num-predict: 256  # 限制生成长度，加快返回
+          # 当前可用：deepseek-v4-flash / deepseek-v4-pro
+          model: deepseek-v4-flash
+          temperature: 0.3
+          max-tokens: 512
+      # DeepSeek 无 Embedding 接口，关闭 OpenAI Embedding 自动配置
       embedding:
-        # 向量模型：轻量且效果好的本地Embedding模型
+        enabled: false
+    ollama:
+      base-url: http://localhost:11434
+      # 对话改由 DeepSeek 负责
+      chat:
+        enabled: false
+      embedding:
         model: nomic-embed-text
 
 server:
   port: 8080
 
-# 日志级别
 logging:
   level:
     com.example.rag: DEBUG
