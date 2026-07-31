@@ -16,6 +16,6 @@ public class VectorStoreConfig {
 
     @Bean
     public VectorStore vectorStore(EmbeddingModel embeddingModel) {
-        return SimpleVectorStore.builder(embeddingModel).build();
+        return new SimpleVectorStore(embeddingModel);
     }
 }
