@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>企业私有化 RAG 知识库 Demo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #fff;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        .subtitle {
+            color: rgba(255,255,255,0.85);
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .card h2 {
+            font-size: 18px;
+            margin-bottom: 16px;
+            color: #333;
+            border-left: 4px solid #667eea;
+            padding-left: 10px;
+        }
+        .upload-area {
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+        .upload-area input { display: none; }
+        .btn {
+            background: #667eea;
+            color: #fff;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+        .btn:hover { background: #5568d3; }
+        .btn:disabled { background: #ccc; cursor: not-allowed; }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .input-group input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .result-box {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 16px;
+            min-height: 100px;
+            white-space: pre-wrap;
+            line-height: 1.6;
+            color: #333;
+            border-left: 3px solid #667eea;
+        }
+        .status {
+            font-size: 12px;
+            color: #666;
+            margin-top: 8px;
+        }
+        .status.success { color: #28a745; }
+        .status.error { color: #dc3545; }
+        .file-list { margin-top: 10px; }
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+        .tech-tag {
+            display: inline-block;
+            background: #e9ecef;
+            color: #495057;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-right: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏢 企业私有化 RAG 知识库</h1>
+        <p class="subtitle">
+            Spring AI + Ollama 本地大模型 | 无需联网 | 数据不出域
+        </p>
+
+        <div class="card">
+            <h2>📤 第一步：上传企业文档</h2>
+            <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                <input type="file" id="fileInput" accept=".pdf" onchange="handleFile(this)">
+                <p>点击上传 PDF 文档（产品手册、规章制度、技术文档等）</p>
+                <p style="font-size:12px;color:#999;margin-top:8px">支持多页PDF，自动切片并向量化</p>
+            </div>
+            <div class="file-list" id="fileList"></div>
+            <div class="status" id="uploadStatus"></div>
+        </div>
+
+        <div class="card">
+            <h2>💬 第二步：知识库问答</h2>
+            <div class="input-group">
+                <input type="text" id="question" placeholder="输入您的问题，例如：公司的请假流程是什么？"
+                    onkeydown="if(event.key==='Enter')sendQuestion()">
+                <button class="btn" onclick="sendQuestion()" id="sendBtn">提问</button>
+            </div>
+            <div class="result-box" id="answerBox">等待提问...</div>
+            <div class="status" id="chatStatus"></div>
+        </div>
+
+        <div class="card">
+            <h2>⚡ 技术栈</h2>
+            <div>
+                <span class="tech-tag">Spring Boot 3.3</span>
+                <span class="tech-tag">Spring AI 1.0</span>
+                <span class="tech-tag">Ollama 本地部署</span>
+                <span class="tech-tag">RAG 检索增强</span>
+                <span class="tech-tag">PDF 自动解析</span>
+                <span class="tech-tag">语义向量检索</span>
+            </div>
+            <p style="margin-top:12px;font-size:13px;color:#666;line-height:1.6">
+                本 Demo 展示如何在企业内网私有化部署大模型知识库：
+                文档数据完全本地存储，不调用任何外部 API，适合对数据安全要求高的金融、医疗、法律、制造业场景。
+            </p>
+        </div>
+    </div>
+
+    <script>
+        async function handleFile(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const status = document.getElementById('uploadStatus');
+            const fileList = document.getElementById('fileList');
+            status.className = 'status';
+            status.textContent = '正在解析文档...';
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const res = await fetch('/api/knowledge/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                if (data.success) {
+                    status.className = 'status success';
+                    status.textContent = `✅ 解析成功：${data.chunks} 个文本片段已入库`;
+                    fileList.innerHTML += `<div class="file-item">
+                        <span>📄 ${data.filename}</span>
+                        <span style="color:#28a745">已入库</span>
+                    </div>`;
+                } else {
+                    throw new Error(data.message);
+                }
+            } catch (e) {
+                status.className = 'status error';
+                status.textContent = '❌ 解析失败: ' + e.message;
+            }
+            input.value = '';
+        }
+
+        async function sendQuestion() {
+            const question = document.getElementById('question').value.trim();
+            if (!question) return;
+
+            const btn = document.getElementById('sendBtn');
+            const box = document.getElementById('answerBox');
+            const status = document.getElementById('chatStatus');
+
+            btn.disabled = true;
+            box.textContent = '正在检索知识库并生成回答...';
+            status.className = 'status';
+            status.textContent = '';
+
+            try {
+                const res = await fetch('/api/knowledge/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question })
+                });
+                const data = await res.json();
+                box.textContent = data.answer;
+                status.className = 'status success';
+                status.textContent = '✅ 回答生成完成';
+            } catch (e) {
+                box.textContent = '请求异常';
+                status.className = 'status error';
+                status.textContent = '❌ ' + e.message;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

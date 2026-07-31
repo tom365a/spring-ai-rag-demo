@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: spring-ai-rag-demo
+  ai:
+    ollama:
+      # Ollama 本地服务地址（默认端口11434）
+      base-url: http://localhost:11434
+      chat:
+        # 对话模型：建议 qwen2:7b（中文好）或 llama3:8b（通用强）
+        model: qwen2:7b
+        options:
+          temperature: 0.3  # 降低随机性，保证回答稳定
+          num-ctx: 4096     # 上下文窗口
+      embedding:
+        # 向量模型：轻量且效果好的本地Embedding模型
+        model: nomic-embed-text
+
+server:
+  port: 8080
+
+# 文件上传限制
+spring:
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+# 日志级别
+logging:
+  level:
+    com.example.rag: DEBUG
+    org.springframework.ai: INFO
